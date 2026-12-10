@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    background-color: #F8F5EC;
+    color: #142B45;
+  }
+
+  .font-arabic {
+    font-family: 'Amiri', serif;
+  }
+}
