@@ -7,8 +7,6 @@ import {
   Plus,
   Scale,
   ShieldCheck,
-  Sparkles,
-  Users,
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { LoginPage } from './pages/auth/LoginPage';
@@ -98,8 +96,10 @@ const MainWorkspace: React.FC = () => {
   useEffect(() => {
     if (!user || isSandbox || !isSupabaseConfigured || !supabase) return;
 
+    const sb = supabase;
+
     const fetchInitialData = async () => {
-      const { data: schoolList } = await supabase
+      const { data: schoolList } = await sb
         .from('schools')
         .select('*')
         .limit(1);
@@ -108,7 +108,7 @@ const MainWorkspace: React.FC = () => {
         const s = schoolList[0];
         setSchool(s);
 
-        const { data: progList } = await supabase
+        const { data: progList } = await sb
           .from('ramadan_programs')
           .select('*')
           .eq('school_id', s.id)
@@ -117,7 +117,7 @@ const MainWorkspace: React.FC = () => {
         if (progList) setPrograms(progList);
       }
 
-      const { data: logs } = await supabase
+      const { data: logs } = await sb
         .from('audit_logs')
         .select('*')
         .order('created_at', { ascending: false })
