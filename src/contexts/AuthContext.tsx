@@ -7,6 +7,7 @@ interface AuthContextType {
   role: AppRole | null;
   loading: boolean;
   isSandbox: boolean;
+  refreshUserSession: () => Promise<void>;
   signInLive: (email: string, password: string) => Promise<{ error: string | null }>;
   signInSandbox: (role: AppRole) => void;
   signOut: () => Promise<void>;
@@ -47,8 +48,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       .map((r: any) => r.roles?.code as AppRole)
       .filter(Boolean);
 
-    const resolvedRole =
-      ROLE_PRIORITY.find((p) => codes.includes(p)) || null;
+    const resolvedRole = ROLE_PRIORITY.find((p) => codes.includes(p)) || null;
 
     if (!profileData || !profileData.is_active || !resolvedRole) {
       await supabase.auth.signOut();
@@ -68,6 +68,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
     setRole(resolvedRole);
     setIsSandbox(false);
+  };
+
+  const refreshUserSession = async () => {
+    if (!isSupabaseConfigured || !supabase || isSandbox) return;
+    const { data } = await supabase.auth.getSession();
+    if (data.session?.user) {
+      await loadLiveProfileAndRole(data.session.user.id, data.session.user.email);
+    }
   };
 
   useEffect(() => {
@@ -140,7 +148,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
     setUser({
       id: `sandbox-${selectedRole}`,
-      school_id: 'sandbox-school-1',
+      school_id: selectedRole === 'super_admin' ? null : 'sandbox-school-a',
       full_name: names[selectedRole],
       email: `${selectedRole}@sandbox.local`,
       is_active: true,
@@ -160,7 +168,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   return (
     <AuthContext.Provider
-      value={{ user, role, loading, isSandbox, signInLive, signInSandbox, signOut }}
+      value={{
+        user,
+        role,
+        loading,
+        isSandbox,
+        refreshUserSession,
+        signInLive,
+        signInSandbox,
+        signOut,
+      }}
     >
       {children}
     </AuthContext.Provider>

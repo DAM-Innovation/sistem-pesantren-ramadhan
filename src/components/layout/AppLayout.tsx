@@ -2,28 +2,34 @@ import React, { useState } from 'react';
 import {
   Building2,
   CalendarRange,
-  ClipboardList,
+  CreditCard,
   FileCheck2,
+  History,
   LayoutDashboard,
   LogOut,
   Menu,
   Moon,
   Scale,
   ShieldAlert,
+  Tags,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { AppRole, School } from '../../types/database';
+import { AppRole, School, SubscriptionStatus } from '../../types/database';
 
 export type NavTab =
   | 'dashboard'
   | 'school'
   | 'programs'
   | 'weights'
+  | 'plans'
+  | 'subscription'
+  | 'history'
   | 'audit';
 
 interface AppLayoutProps {
   school: School;
+  subscriptionStatus?: SubscriptionStatus;
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
   children: React.ReactNode;
@@ -37,8 +43,18 @@ const ROLE_LABELS: Record<AppRole, string> = {
   student: 'Siswa',
 };
 
+const STATUS_BADGE_STYLES: Record<SubscriptionStatus, string> = {
+  FREE: 'bg-slate-100 text-slate-700 border-slate-300',
+  PENDING: 'bg-amber-100 text-amber-900 border-amber-300',
+  ACTIVE: 'bg-emerald-100 text-[#087B55] border-emerald-300',
+  EXPIRED: 'bg-orange-100 text-orange-800 border-orange-300',
+  SUSPENDED: 'bg-red-100 text-red-800 border-red-300',
+  CANCELLED: 'bg-rose-100 text-rose-800 border-rose-300',
+};
+
 export const AppLayout: React.FC<AppLayoutProps> = ({
   school,
+  subscriptionStatus = 'FREE',
   activeTab,
   onSelectTab,
   children,
@@ -72,6 +88,24 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
       roles: ['super_admin', 'school_admin'],
     },
     {
+      id: 'plans',
+      label: 'Paket & Promo SaaS',
+      icon: <Tags className="w-4 h-4" />,
+      roles: ['super_admin'],
+    },
+    {
+      id: 'subscription',
+      label: 'Paket & Langganan',
+      icon: <CreditCard className="w-4 h-4" />,
+      roles: ['super_admin', 'school_admin'],
+    },
+    {
+      id: 'history',
+      label: 'Riwayat & Status',
+      icon: <History className="w-4 h-4" />,
+      roles: ['super_admin', 'school_admin'],
+    },
+    {
       id: 'audit',
       label: 'Audit Log Sistem',
       icon: <FileCheck2 className="w-4 h-4" />,
@@ -97,7 +131,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         </div>
       </div>
 
-      <nav className="flex-1 p-3 space-y-1">
+      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
         {allowedMenus.map((item) => {
           const active = activeTab === item.id;
           return (
@@ -147,17 +181,14 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div className="w-64 max-w-[80vw] h-full shadow-2xl">{renderSidebarContent()}</div>
-          <div
-            className="flex-1 bg-black/50"
-            onClick={() => setMobileOpen(false)}
-          />
+          <div className="flex-1 bg-black/50" onClick={() => setMobileOpen(false)} />
         </div>
       )}
 
       {/* Konten Utama */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="bg-white border-b border-[#D6A747]/40 px-4 lg:px-8 py-3.5 flex items-center justify-between sticky top-0 z-30">
-          <div className="flex items-center gap-3">
+        <header className="bg-white border-b border-[#D6A747]/40 px-4 lg:px-8 py-3.5 flex items-center justify-between gap-3 sticky top-0 z-30">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
               className="lg:hidden p-2 rounded-lg border border-slate-200 text-[#142B45]"
@@ -165,24 +196,33 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
-            <div>
-              <div className="flex items-center gap-2 text-xs text-slate-500">
-                <span>{school.name}</span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-xs text-slate-500 truncate">
+                <span className="truncate">{school.name}</span>
                 <span>/</span>
                 <span className="text-[#087B55] font-semibold capitalize">{activeTab}</span>
               </div>
-              <h2 className="text-base font-bold text-[#142B45]">
+              <h2 className="text-base font-bold text-[#142B45] truncate">
                 {role ? ROLE_LABELS[role] : 'Portal Pengguna'}
               </h2>
             </div>
           </div>
 
-          {isSandbox && (
-            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-medium border border-amber-300">
-              <ShieldAlert className="w-3.5 h-3.5" />
-              <span>Mode Simulasi Pengujian</span>
-            </div>
-          )}
+          <div className="flex items-center gap-2 shrink-0">
+            {role !== 'super_admin' && (
+              <span
+                className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${STATUS_BADGE_STYLES[subscriptionStatus]}`}
+              >
+                Status: {subscriptionStatus}
+              </span>
+            )}
+            {isSandbox && (
+              <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-medium border border-amber-300">
+                <ShieldAlert className="w-3.5 h-3.5" />
+                <span>Mode Simulasi</span>
+              </div>
+            )}
+          </div>
         </header>
 
         <main className="flex-1 p-4 lg:p-8 max-w-6xl w-full mx-auto">{children}</main>

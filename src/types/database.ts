@@ -7,15 +7,34 @@ export type AppRole =
 
 export type ProgramStatus = 'draft' | 'active' | 'completed' | 'archived';
 
+export type SubscriptionStatus =
+  | 'FREE'
+  | 'PENDING'
+  | 'ACTIVE'
+  | 'EXPIRED'
+  | 'SUSPENDED'
+  | 'CANCELLED';
+
+export type PaymentStatus =
+  | 'UNPAID'
+  | 'PENDING'
+  | 'PAID'
+  | 'FAILED'
+  | 'EXPIRED'
+  | 'REFUNDED'
+  | 'CANCELLED';
+
 export interface School {
   id: string;
   name: string;
+  jenjang?: string | null;
   npsn?: string | null;
   address?: string | null;
   city?: string | null;
   province?: string | null;
   email?: string | null;
   phone?: string | null;
+  whatsapp?: string | null;
   website?: string | null;
   principal_name?: string | null;
   coordinator_name?: string | null;
@@ -62,6 +81,81 @@ export interface ProgramWeights {
   predicate_good_min: number;
   predicate_fair_min: number;
   is_locked: boolean;
+}
+
+export interface SubscriptionPlan {
+  id: string;
+  code: string;
+  name: string;
+  description?: string | null;
+  duration_months: number;
+  duration_days: number;
+  base_price_idr: number;
+  discount_type: 'NONE' | 'PERCENT' | 'FIXED';
+  discount_value: number;
+  discount_starts_at?: string | null;
+  discount_ends_at?: string | null;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface SchoolSubscription {
+  id: string;
+  school_id: string;
+  plan_id?: string | null;
+  status: SubscriptionStatus;
+  starts_at?: string | null;
+  ends_at?: string | null;
+  auto_renew?: boolean;
+  notes?: string | null;
+  updated_at?: string;
+}
+
+export interface SubscriptionTransaction {
+  id: string;
+  transaction_code: string;
+  school_id: string;
+  plan_id?: string | null;
+  plan_name_snapshot: string;
+  duration_months_snapshot: number;
+  duration_days_snapshot: number;
+  normal_price_idr: number;
+  discount_amount_idr: number;
+  discount_percent_snapshot: number;
+  total_amount_idr: number;
+  period_starts_at?: string | null;
+  period_ends_at?: string | null;
+  payment_status: PaymentStatus;
+  midtrans_transaction_id?: string | null;
+  midtrans_order_id?: string | null;
+  created_at: string;
+  paid_at?: string | null;
+}
+
+export interface SubscriptionStatusLog {
+  id: string;
+  school_id: string;
+  subscription_id?: string | null;
+  transaction_id?: string | null;
+  changed_by?: string | null;
+  changed_by_role?: string | null;
+  previous_status?: string | null;
+  new_status: string;
+  reason?: string | null;
+  metadata?: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface SchoolRegistrationLog {
+  id: string;
+  school_id?: string | null;
+  school_name: string;
+  jenjang?: string | null;
+  admin_email: string;
+  whatsapp?: string | null;
+  initial_status: SubscriptionStatus;
+  registration_source: string;
+  created_at: string;
 }
 
 export interface AuditLogItem {
